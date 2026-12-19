@@ -1,0 +1,6 @@
+.env
+.DS_Store
+__pycache__/
+dbt/target/
+dbt/logs/
+dbt/.user.yml

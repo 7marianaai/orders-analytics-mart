@@ -1,0 +1,225 @@
+$ sh scripts/sql.sh -c "SELECT order_day, status, xmin FROM dm.orders_daily ORDER BY 1, 2"
+ order_day  |   status   | xmin
+------------+------------+------
+ 2026-10-02 | new        |  988
+ 2026-10-05 | delivered  |  988
+ 2026-10-06 | processing |  988
+ 2026-10-11 | cancelled  |  988
+ 2026-10-14 | delivered  |  988
+ 2026-10-20 | cancelled  |  988
+ 2026-10-25 | cancelled  |  988
+ 2026-10-25 | delivered  |  988
+ 2026-10-29 | delivered  |  988
+ 2026-10-30 | cancelled  |  988
+(10 rows)
+
+
+$ sh scripts/sql.sh < sql/03_changes.sql
+BEGIN
+INSERT 0 1
+UPDATE 1
+COMMIT
+ order_day
+------------
+ 2026-10-06
+ 2026-10-14
+ 2026-10-25
+(3 rows)
+
+
+$ docker compose run --rm tools dbt --no-use-colors build
+17:01:28  Running with dbt=1.9.8
+17:01:28  Registered adapter: postgres=1.9.1
+17:01:29  Found 1 model, 7 data tests, 2 sources, 435 macros
+17:01:29
+17:01:29  Concurrency: 2 threads (target='dev')
+17:01:29
+17:01:29  1 of 8 START sql incremental model dm.orders_daily ............................. [RUN]
+17:01:29  1 of 8 OK created sql incremental model dm.orders_daily ........................ [INSERT 0 3 in 0.10s]
+17:01:29  2 of 8 START test accepted_values_orders_daily_status__new__processing__delivered__cancelled  [RUN]
+17:01:29  3 of 8 START test not_null_orders_daily_order_amount ........................... [RUN]
+17:01:29  3 of 8 PASS not_null_orders_daily_order_amount ................................. [PASS in 0.10s]
+17:01:29  2 of 8 PASS accepted_values_orders_daily_status__new__processing__delivered__cancelled  [PASS in 0.10s]
+17:01:29  4 of 8 START test not_null_orders_daily_order_count ............................ [RUN]
+17:01:29  5 of 8 START test not_null_orders_daily_order_day .............................. [RUN]
+17:01:29  4 of 8 PASS not_null_orders_daily_order_count .................................. [PASS in 0.03s]
+17:01:29  6 of 8 START test not_null_orders_daily_status ................................. [RUN]
+17:01:29  5 of 8 PASS not_null_orders_daily_order_day .................................... [PASS in 0.02s]
+17:01:29  7 of 8 START test reconcile_orders ............................................. [RUN]
+17:01:29  6 of 8 PASS not_null_orders_daily_status ....................................... [PASS in 0.03s]
+17:01:29  8 of 8 START test unique_daily_key ............................................. [RUN]
+17:01:29  7 of 8 PASS reconcile_orders ................................................... [PASS in 0.03s]
+17:01:29  8 of 8 PASS unique_daily_key ................................................... [PASS in 0.01s]
+17:01:29
+17:01:29  Finished running 1 incremental model, 7 data tests in 0 hours 0 minutes and 0.37 seconds (0.37s).
+17:01:29
+17:01:29  Completed successfully
+17:01:29
+17:01:29  Done. PASS=8 WARN=0 ERROR=0 SKIP=0 TOTAL=8
+
+$ sh scripts/sql.sh -c "SELECT order_day, status, xmin FROM dm.orders_daily ORDER BY 1, 2"
+ order_day  |   status   | xmin
+------------+------------+------
+ 2026-10-02 | new        |  988
+ 2026-10-05 | delivered  |  988
+ 2026-10-06 | processing | 1332
+ 2026-10-11 | cancelled  |  988
+ 2026-10-20 | cancelled  |  988
+ 2026-10-25 | cancelled  | 1332
+ 2026-10-25 | delivered  | 1332
+ 2026-10-29 | delivered  |  988
+ 2026-10-30 | cancelled  |  988
+(9 rows)
+
+
+$ sh scripts/sql.sh < sql/01_result.sql
+ table_schema |  table_name  | table_type
+--------------+--------------+------------
+ dm           | orders_daily | BASE TABLE
+(1 row)
+
+ order_day  |   status   | order_count | order_amount
+------------+------------+-------------+--------------
+ 2026-10-02 | new        |           1 |      8899.76
+ 2026-10-05 | delivered  |           1 |      4724.97
+ 2026-10-06 | processing |           2 |      4360.03
+ 2026-10-11 | cancelled  |           1 |      4175.12
+ 2026-10-20 | cancelled  |           1 |      9352.48
+ 2026-10-25 | cancelled  |           1 |      8425.33
+ 2026-10-25 | delivered  |           2 |     11696.95
+ 2026-10-29 | delivered  |           1 |      4635.21
+ 2026-10-30 | cancelled  |           1 |      6526.73
+(9 rows)
+
+ mart_rows | orders |  amount  | average_order |             checksum
+-----------+--------+----------+---------------+----------------------------------
+         9 |     11 | 62796.58 |       5708.78 | 6e9ff6cfbe5487ece9b13aa78fa99341
+(1 row)
+
+
+$ sh scripts/sql.sh < sql/03_changes.sql
+BEGIN
+INSERT 0 0
+UPDATE 0
+COMMIT
+ order_day
+-----------
+(0 rows)
+
+
+$ docker compose run --rm tools dbt --no-use-colors build
+17:01:32  Running with dbt=1.9.8
+17:01:32  Registered adapter: postgres=1.9.1
+17:01:32  Found 1 model, 7 data tests, 2 sources, 435 macros
+17:01:32
+17:01:32  Concurrency: 2 threads (target='dev')
+17:01:32
+17:01:32  1 of 8 START sql incremental model dm.orders_daily ............................. [RUN]
+17:01:32  1 of 8 OK created sql incremental model dm.orders_daily ........................ [INSERT 0 0 in 0.12s]
+17:01:32  2 of 8 START test accepted_values_orders_daily_status__new__processing__delivered__cancelled  [RUN]
+17:01:32  3 of 8 START test not_null_orders_daily_order_amount ........................... [RUN]
+17:01:32  3 of 8 PASS not_null_orders_daily_order_amount ................................. [PASS in 0.08s]
+17:01:32  4 of 8 START test not_null_orders_daily_order_count ............................ [RUN]
+17:01:32  2 of 8 PASS accepted_values_orders_daily_status__new__processing__delivered__cancelled  [PASS in 0.08s]
+17:01:32  5 of 8 START test not_null_orders_daily_order_day .............................. [RUN]
+17:01:32  4 of 8 PASS not_null_orders_daily_order_count .................................. [PASS in 0.02s]
+17:01:32  5 of 8 PASS not_null_orders_daily_order_day .................................... [PASS in 0.02s]
+17:01:32  6 of 8 START test not_null_orders_daily_status ................................. [RUN]
+17:01:32  7 of 8 START test reconcile_orders ............................................. [RUN]
+17:01:32  6 of 8 PASS not_null_orders_daily_status ....................................... [PASS in 0.02s]
+17:01:32  7 of 8 PASS reconcile_orders ................................................... [PASS in 0.02s]
+17:01:32  8 of 8 START test unique_daily_key ............................................. [RUN]
+17:01:32  8 of 8 PASS unique_daily_key ................................................... [PASS in 0.01s]
+17:01:32
+17:01:32  Finished running 1 incremental model, 7 data tests in 0 hours 0 minutes and 0.38 seconds (0.38s).
+17:01:32
+17:01:32  Completed successfully
+17:01:32
+17:01:32  Done. PASS=8 WARN=0 ERROR=0 SKIP=0 TOTAL=8
+
+$ sh scripts/sql.sh < sql/01_result.sql
+ table_schema |  table_name  | table_type
+--------------+--------------+------------
+ dm           | orders_daily | BASE TABLE
+(1 row)
+
+ order_day  |   status   | order_count | order_amount
+------------+------------+-------------+--------------
+ 2026-10-02 | new        |           1 |      8899.76
+ 2026-10-05 | delivered  |           1 |      4724.97
+ 2026-10-06 | processing |           2 |      4360.03
+ 2026-10-11 | cancelled  |           1 |      4175.12
+ 2026-10-20 | cancelled  |           1 |      9352.48
+ 2026-10-25 | cancelled  |           1 |      8425.33
+ 2026-10-25 | delivered  |           2 |     11696.95
+ 2026-10-29 | delivered  |           1 |      4635.21
+ 2026-10-30 | cancelled  |           1 |      6526.73
+(9 rows)
+
+ mart_rows | orders |  amount  | average_order |             checksum
+-----------+--------+----------+---------------+----------------------------------
+         9 |     11 | 62796.58 |       5708.78 | 6e9ff6cfbe5487ece9b13aa78fa99341
+(1 row)
+
+
+$ sh scripts/sql.sh < sql/04_restore.sql
+BEGIN
+DELETE 1
+UPDATE 1
+COMMIT
+
+$ docker compose run --rm tools dbt --no-use-colors build
+17:01:35  Running with dbt=1.9.8
+17:01:35  Registered adapter: postgres=1.9.1
+17:01:35  Found 1 model, 7 data tests, 2 sources, 435 macros
+17:01:35
+17:01:35  Concurrency: 2 threads (target='dev')
+17:01:35
+17:01:35  1 of 8 START sql incremental model dm.orders_daily ............................. [RUN]
+17:01:36  1 of 8 OK created sql incremental model dm.orders_daily ........................ [INSERT 0 4 in 0.11s]
+17:01:36  2 of 8 START test accepted_values_orders_daily_status__new__processing__delivered__cancelled  [RUN]
+17:01:36  3 of 8 START test not_null_orders_daily_order_amount ........................... [RUN]
+17:01:36  3 of 8 PASS not_null_orders_daily_order_amount ................................. [PASS in 0.05s]
+17:01:36  2 of 8 PASS accepted_values_orders_daily_status__new__processing__delivered__cancelled  [PASS in 0.05s]
+17:01:36  5 of 8 START test not_null_orders_daily_order_day .............................. [RUN]
+17:01:36  4 of 8 START test not_null_orders_daily_order_count ............................ [RUN]
+17:01:36  4 of 8 PASS not_null_orders_daily_order_count .................................. [PASS in 0.02s]
+17:01:36  5 of 8 PASS not_null_orders_daily_order_day .................................... [PASS in 0.02s]
+17:01:36  6 of 8 START test not_null_orders_daily_status ................................. [RUN]
+17:01:36  7 of 8 START test reconcile_orders ............................................. [RUN]
+17:01:36  6 of 8 PASS not_null_orders_daily_status ....................................... [PASS in 0.02s]
+17:01:36  8 of 8 START test unique_daily_key ............................................. [RUN]
+17:01:36  7 of 8 PASS reconcile_orders ................................................... [PASS in 0.03s]
+17:01:36  8 of 8 PASS unique_daily_key ................................................... [PASS in 0.01s]
+17:01:36
+17:01:36  Finished running 1 incremental model, 7 data tests in 0 hours 0 minutes and 0.36 seconds (0.36s).
+17:01:36
+17:01:36  Completed successfully
+17:01:36
+17:01:36  Done. PASS=8 WARN=0 ERROR=0 SKIP=0 TOTAL=8
+
+$ sh scripts/sql.sh < sql/01_result.sql
+ table_schema |  table_name  | table_type
+--------------+--------------+------------
+ dm           | orders_daily | BASE TABLE
+(1 row)
+
+ order_day  |   status   | order_count | order_amount
+------------+------------+-------------+--------------
+ 2026-10-02 | new        |           1 |      8899.76
+ 2026-10-05 | delivered  |           1 |      4724.97
+ 2026-10-06 | processing |           1 |      3360.03
+ 2026-10-11 | cancelled  |           1 |      4175.12
+ 2026-10-14 | delivered  |           1 |      4806.68
+ 2026-10-20 | cancelled  |           1 |      9352.48
+ 2026-10-25 | cancelled  |           1 |      8425.33
+ 2026-10-25 | delivered  |           1 |      6696.95
+ 2026-10-29 | delivered  |           1 |      4635.21
+ 2026-10-30 | cancelled  |           1 |      6526.73
+(10 rows)
+
+ mart_rows | orders |  amount  | average_order |             checksum
+-----------+--------+----------+---------------+----------------------------------
+        10 |     10 | 61603.26 |       6160.33 | f2201105c53cbb6633b295e4b6753b4c
+(1 row)
+
